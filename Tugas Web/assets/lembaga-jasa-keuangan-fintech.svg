@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1080" viewBox="0 0 960 1080">
+  <image href="lembaga-jasa-keuangan-original.png" width="960" height="1080"/>
+  <rect x="54" y="181" width="220" height="227" rx="18" fill="#ffffff" stroke="#c4cfd8" stroke-width="2"/>
+  <rect x="54" y="181" width="220" height="227" rx="18" fill="#ffffff" opacity="0.98"/>
+
+  <text x="74" y="218" fill="#101820" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="800">1. FINTECH</text>
+  <image href="aftech-logo.png" x="91" y="226" width="146" height="146"/>
+  <text x="164" y="390" text-anchor="middle" fill="#101820" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="800">AFTECH</text>
+  <text x="164" y="414" text-anchor="middle" fill="#101820" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="600">(Asosiasi Fintech Indonesia)</text>
+</svg>

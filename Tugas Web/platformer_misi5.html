@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Misi 5 - Petualangan Fintech</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: linear-gradient(160deg, #dff5ff, #f0f9ff 60%, #dcfce7);
+      color: #172554;
+      font-family: "Nunito", sans-serif;
+    }
+    .game-shell {
+      height: 100vh;
+      height: 100svh;
+    }
+    .game-canvas {
+      display: block;
+      width: 100%;
+      height: min(60vh, 490px);
+      min-height: 330px;
+      border: 4px solid #fff;
+      border-radius: 22px;
+      background: #7dd3fc;
+      box-shadow: 0 14px 30px rgba(30, 64, 175, .18);
+      touch-action: none;
+    }
+    .game-button { touch-action: none; user-select: none; }
+    @media (max-width: 640px) {
+      body { overflow-x: hidden; overflow-y: auto; }
+      .game-shell {
+        height: auto;
+        min-height: 100vh;
+        min-height: 100svh;
+      }
+      .game-header {
+        align-items: stretch;
+        flex-direction: column;
+      }
+      .game-header > div:last-child {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+      .game-canvas {
+        height: min(48vh, 360px);
+        height: min(48svh, 360px);
+        min-height: 230px;
+        border-radius: 16px;
+      }
+      .game-footer {
+        align-items: stretch;
+        flex-direction: column;
+      }
+      .game-controls { width: 100%; }
+      .game-controls button {
+        flex: 1;
+        min-height: 48px;
+      }
+      #questionModal > div {
+        max-height: 92vh;
+        max-height: 92svh;
+        overflow-y: auto;
+      }
+    }
+    @media (max-width: 640px) and (max-height: 560px) {
+      .game-canvas {
+        height: min(44vh, 250px);
+        height: min(44svh, 250px);
+        min-height: 190px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="game-shell mx-auto flex max-w-7xl flex-col gap-2 p-2 sm:gap-3 sm:p-4">
+    <header class="game-header flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-white bg-white/90 px-3 py-2 shadow sm:px-5">
+      <div>
+        <span class="rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-amber-900 sm:text-xs">Misi 5 • Petualangan Fintech</span>
+        <h1 class="mt-1 text-lg font-black text-indigo-900 sm:text-2xl">Petualangan Fintech</h1>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="rounded-xl bg-indigo-50 px-3 py-2 text-xs font-black text-indigo-900 sm:text-sm">Soal <span id="questionProgress">0</span>/10</span>
+        <span class="rounded-xl bg-emerald-100 px-3 py-2 text-xs font-black text-emerald-900 sm:text-sm">⭐ <span id="score">0</span></span>
+      </div>
+    </header>
+
+    <section class="relative min-h-0 flex-1">
+      <canvas id="gameCanvas" class="game-canvas" aria-label="Permainan platformer Petualangan Fintech"></canvas>
+      <div class="pointer-events-none absolute left-2 right-2 top-2 flex justify-between gap-2 sm:left-4 sm:right-4">
+        <span class="rounded-full border border-white/60 bg-indigo-950/75 px-3 py-1 text-[10px] font-bold text-white sm:text-xs">Gerakkan penjelajah • lompat dan sentuh koin soal</span>
+        <span id="gameStatus" class="rounded-full border border-white/60 bg-indigo-950/75 px-3 py-1 text-[10px] font-bold text-white sm:text-xs">Siap menjelajah!</span>
+      </div>
+    </section>
+
+    <div class="game-footer flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sky-100 bg-white/80 px-3 py-2">
+      <p class="text-[11px] font-bold text-slate-600 sm:text-xs">⌨️ A/D atau ←/→ untuk bergerak • Spasi/↑ untuk melompat</p>
+      <div class="game-controls flex w-full items-center gap-2 sm:w-auto">
+        <button type="button" data-control="left" aria-label="Bergerak ke kiri" class="game-button inline-flex min-h-12 min-w-0 flex-1 items-center justify-center gap-1 rounded-xl bg-sky-100 px-2 py-2 font-black text-sky-900 sm:min-w-24 sm:gap-2 sm:px-4">
+          <span aria-hidden="true">◀</span><span>KIRI</span>
+        </button>
+        <button type="button" data-control="jump" aria-label="Melompat" class="game-button inline-flex min-h-12 min-w-0 flex-1 items-center justify-center gap-1 rounded-xl bg-amber-100 px-2 py-2 font-black text-amber-900 sm:min-w-28 sm:gap-2 sm:px-4">
+          <span aria-hidden="true">⬆</span><span>LOMPAT</span>
+        </button>
+        <button type="button" data-control="right" aria-label="Bergerak ke kanan" class="game-button inline-flex min-h-12 min-w-0 flex-1 items-center justify-center gap-1 rounded-xl bg-sky-100 px-2 py-2 font-black text-sky-900 sm:min-w-24 sm:gap-2 sm:px-4">
+          <span>KANAN</span><span aria-hidden="true">▶</span>
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <div id="startScreen" class="fixed inset-0 z-30 flex items-center justify-center bg-indigo-950/45 p-4 backdrop-blur-[2px]">
+    <div class="w-full max-w-xl rounded-[2rem] border-4 border-amber-300 bg-white p-5 text-center shadow-2xl sm:p-8">
+      <span class="rounded-full bg-indigo-100 px-4 py-1.5 text-xs font-black text-indigo-900">PLATFORMER • EKONOMI KELAS X</span>
+      <div class="mx-auto my-4 flex items-center justify-center gap-3">
+        <span class="flex h-16 w-16 items-center justify-center rounded-[1.4rem] border-4 border-sky-200 bg-sky-100 text-4xl">🧑‍🚀</span>
+        <span class="flex h-16 w-16 items-center justify-center rounded-full border-4 border-amber-300 bg-amber-100 text-4xl shadow-md" aria-label="Koin soal">🪙</span>
+      </div>
+      <h2 class="text-3xl font-black text-indigo-900 sm:text-4xl">Jelajahi Dunia Fintech!</h2>
+      <p class="mt-2 text-sm font-bold leading-relaxed text-slate-600">Lompat dan sentuh 10 koin. Setiap koin membuka satu soal tentang pembayaran digital, fintech, keamanan data, dan regulator.</p>
+      <p id="readyMessage" class="mt-3 text-xs font-bold text-sky-800">Menyiapkan soal...</p>
+      <button id="startButton" type="button" disabled class="mt-4 w-full rounded-2xl border-b-4 border-emerald-700 bg-emerald-500 px-5 py-3.5 text-lg font-black text-white shadow-lg hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50">🚀 Mulai Petualangan</button>
+    </div>
+  </div>
+
+  <div id="questionModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-indigo-950/70 p-3 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="questionText">
+    <div class="w-full max-w-2xl rounded-[1.7rem] border-4 border-amber-300 bg-white p-4 shadow-2xl sm:p-6">
+      <div class="mb-3 flex items-center justify-between gap-2">
+        <span id="modalQuestionNumber" class="rounded-full bg-amber-100 px-3 py-1 text-xs font-black text-amber-900">KOIN SOAL 1/10</span>
+        <span class="rounded-full bg-sky-100 px-3 py-1 text-xs font-black text-sky-900">Fintech &amp; keamanan digital</span>
+      </div>
+      <h2 id="questionText" class="text-base font-black leading-relaxed text-slate-900 sm:text-xl"></h2>
+      <div id="answerOptions" class="mt-4 grid gap-2 sm:grid-cols-2"></div>
+      <div id="answerFeedback" class="mt-3 hidden rounded-xl p-3 text-sm font-black" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <div id="finishScreen" class="fixed inset-0 z-50 hidden items-center justify-center bg-indigo-950/80 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-lg rounded-[2rem] border-4 border-amber-300 bg-white p-6 text-center shadow-2xl">
+      <div class="text-6xl">🏁</div>
+      <h2 class="mt-2 text-3xl font-black text-emerald-700">Petualangan Selesai!</h2>
+      <p id="finishSummary" class="mt-2 text-sm font-bold text-slate-600"></p>
+      <button id="finishContinueButton" type="button" class="mt-5 w-full rounded-2xl bg-indigo-600 px-5 py-3.5 text-lg font-black text-white hover:bg-indigo-500">Lanjut ke Misi 6 →</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const context = canvas.getContext('2d');
+    const viewport = { width: 0, height: 0, ratio: 1 };
+    const levelWidth = 3180;
+    const controls = { left: false, right: false, jump: false };
+    const questions = [];
+    const coins = [];
+    let running = false;
+    let frameId = null;
+    let lastFrameTime = null;
+    let cameraX = 0;
+    let score = 0;
+    let answeredCount = 0;
+    let activeCoinIndex = -1;
+    let modalOpen = false;
+    let autoReturnTimeout = null;
+
+    const player = {
+      x: 70,
+      y: 0,
+      width: 36,
+      height: 48,
+      velocityY: 0,
+      onGround: false,
+      facing: 1
+    };
+
+    function resizeCanvas() {
+      const bounds = canvas.getBoundingClientRect();
+      viewport.ratio = Math.min(window.devicePixelRatio || 1, 2);
+      viewport.width = bounds.width;
+      viewport.height = bounds.height;
+      canvas.width = Math.round(bounds.width * viewport.ratio);
+      canvas.height = Math.round(bounds.height * viewport.ratio);
+      context.setTransform(viewport.ratio, 0, 0, viewport.ratio, 0, 0);
+      if (coins.length) refreshCoins();
+      if (!running) drawScene();
+    }
+
+    function groundY() {
+      return viewport.height - 54;
+    }
+
+    function platformLayout() {
+      const ground = groundY();
+      return [
+        { x: 0, y: ground, width: levelWidth, height: 100 },
+        { x: 250, y: ground - 100, width: 150, height: 22 },
+        { x: 640, y: ground - 135, width: 175, height: 22 },
+        { x: 1050, y: ground - 95, width: 150, height: 22 },
+        { x: 1460, y: ground - 145, width: 190, height: 22 },
+        { x: 1880, y: ground - 105, width: 160, height: 22 },
+        { x: 2270, y: ground - 150, width: 190, height: 22 },
+        { x: 2700, y: ground - 105, width: 200, height: 22 }
+      ];
+    }
+
+    function buildCoins() {
+      const ground = groundY();
+      const points = [
+        [310, ground - 175], [570, ground - 205], [825, ground - 165],
+        [1080, ground - 215], [1350, ground - 170], [1610, ground - 185],
+        [1880, ground - 175], [2150, ground - 220], [2430, ground - 170],
+        [2760, ground - 210]
+      ];
+      if (viewport.width < 450) points[0][0] = Math.min(points[0][0], viewport.width - 58);
+      return points.map(([x, y], index) => ({ x, y, index, state: null, phase: index * 0.7 }));
+    }
+
+    function refreshCoins() {
+      const updatedCoins = buildCoins();
+      updatedCoins.forEach((coin, index) => {
+        coin.state = coins[index]?.state ?? null;
+      });
+      coins.splice(0, coins.length, ...updatedCoins);
+    }
+
+    function drawBackground() {
+      const gradient = context.createLinearGradient(0, 0, 0, viewport.height);
+      gradient.addColorStop(0, '#7dd3fc');
+      gradient.addColorStop(1, '#e0f2fe');
+      context.fillStyle = gradient;
+      context.fillRect(0, 0, viewport.width, viewport.height);
+
+      context.fillStyle = 'rgba(255,255,255,.82)';
+      for (let index = 0; index < 7; index++) {
+        const x = ((index * 310 - cameraX * 0.22) % (viewport.width + 140) + viewport.width + 140) % (viewport.width + 140) - 70;
+        const y = 52 + (index % 3) * 38;
+        context.beginPath();
+        context.ellipse(x, y, 34, 13, 0, 0, Math.PI * 2);
+        context.ellipse(x + 24, y - 7, 23, 16, 0, 0, Math.PI * 2);
+        context.ellipse(x + 49, y, 30, 12, 0, 0, Math.PI * 2);
+        context.fill();
+      }
+
+      context.fillStyle = '#86efac';
+      for (let index = 0; index < 6; index++) {
+        const x = index * 480 - (cameraX * 0.38 % 480);
+        context.beginPath();
+        context.ellipse(x, groundY() + 8, 290, 128, 0, Math.PI, Math.PI * 2);
+        context.fill();
+      }
+    }
+
+    function drawPlatforms() {
+      platformLayout().forEach((platform) => {
+        const x = platform.x - cameraX;
+        if (x + platform.width < -20 || x > viewport.width + 20) return;
+        context.fillStyle = platform.height > 50 ? '#65a30d' : '#f59e0b';
+        context.fillRect(x, platform.y, platform.width, platform.height);
+        context.fillStyle = platform.height > 50 ? '#84cc16' : '#fcd34d';
+        context.fillRect(x, platform.y, platform.width, Math.min(9, platform.height));
+        context.strokeStyle = platform.height > 50 ? '#3f6212' : '#b45309';
+        context.lineWidth = 3;
+        context.strokeRect(x, platform.y, platform.width, platform.height);
+        if (platform.height < 50) {
+          context.fillStyle = 'rgba(146,64,14,.35)';
+          for (let brickX = 18; brickX < platform.width; brickX += 36) {
+            context.fillRect(x + brickX, platform.y + 10, 2, 10);
+          }
+        }
+      });
+
+      context.fillStyle = '#15803d';
+      context.fillRect(-cameraX, groundY() + 1, levelWidth, viewport.height - groundY());
+      context.fillStyle = '#4ade80';
+      context.fillRect(-cameraX, groundY() - 3, levelWidth, 10);
+      context.strokeStyle = 'rgba(20,83,45,.28)';
+      for (let tileX = 0; tileX < levelWidth; tileX += 40) {
+        context.beginPath();
+        context.moveTo(tileX - cameraX, groundY() + 12);
+        context.lineTo(tileX - cameraX + 18, groundY() + 12);
+        context.stroke();
+      }
+    }
+
+    function drawCoin(coin, time) {
+      const x = coin.x - cameraX;
+      if (x < -40 || x > viewport.width + 40) return;
+      const y = coin.y + Math.sin(time / 420 + coin.phase) * 7;
+      const fill = coin.state === true ? '#22c55e' : coin.state === false ? '#f43f5e' : '#fbbf24';
+      context.save();
+      context.shadowColor = fill;
+      context.shadowBlur = coin.state === null ? 18 : 8;
+      const gradient = context.createRadialGradient(x - 7, y - 8, 3, x, y, 27);
+      gradient.addColorStop(0, '#fff7cc');
+      gradient.addColorStop(.3, fill);
+      gradient.addColorStop(1, coin.state === true ? '#15803d' : coin.state === false ? '#be123c' : '#b45309');
+      context.fillStyle = gradient;
+      context.beginPath();
+      context.arc(x, y, 23, 0, Math.PI * 2);
+      context.fill();
+      context.lineWidth = 3;
+      context.strokeStyle = coin.state === null ? '#fff1a8' : 'rgba(255,255,255,.9)';
+      context.stroke();
+      context.shadowBlur = 0;
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+      if (coin.state === null) {
+        context.strokeStyle = 'rgba(146,64,14,.62)';
+        context.lineWidth = 2;
+        context.beginPath();
+        context.ellipse(x, y, 11, 18, 0, 0, Math.PI * 2);
+        context.stroke();
+        context.fillStyle = '#78350f';
+        context.font = '900 19px Nunito, sans-serif';
+        context.fillText('?', x, y + 1);
+      } else {
+        context.fillStyle = '#fff';
+        context.font = '900 23px Nunito, sans-serif';
+        context.fillText(coin.state ? '✓' : '✕', x, y + 1);
+      }
+      context.fillStyle = '#fff';
+      context.font = '900 10px Nunito, sans-serif';
+      context.fillText(String(coin.index + 1), x, y + 33);
+      context.restore();
+    }
+
+    function drawExplorer() {
+      const x = player.x - cameraX;
+      const y = player.y;
+      context.save();
+      context.translate(x + player.width / 2, y + player.height / 2);
+      if (player.facing < 0) context.scale(-1, 1);
+      const stride = player.onGround && (controls.left || controls.right) ? Math.sin(performance.now() / 75) * 4 : 0;
+
+      context.fillStyle = 'rgba(15,23,42,.22)';
+      context.beginPath();
+      context.ellipse(0, player.height / 2 + 3, 19, 5, 0, 0, Math.PI * 2);
+      context.fill();
+
+      context.fillStyle = '#f97316';
+      context.fillRect(-15, 7, 8, 15 + stride);
+      context.fillRect(7, 7, 8, 15 - stride);
+      context.fillStyle = '#1d4ed8';
+      context.beginPath();
+      context.roundRect(-17, -8, 34, 26, 9);
+      context.fill();
+      context.fillStyle = '#fbbf24';
+      context.fillRect(-17, -2, 8, 5);
+      context.fillStyle = '#0f766e';
+      context.beginPath();
+      context.arc(0, -16, 15, Math.PI, Math.PI * 2);
+      context.lineTo(15, -9);
+      context.quadraticCurveTo(0, -2, -15, -9);
+      context.closePath();
+      context.fill();
+      context.fillStyle = '#fde68a';
+      context.beginPath();
+      context.ellipse(1, -14, 8, 7, 0, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = '#0f172a';
+      context.beginPath();
+      context.arc(5, -15, 2, 0, Math.PI * 2);
+      context.fill();
+      context.strokeStyle = '#facc15';
+      context.lineWidth = 3;
+      context.beginPath();
+      context.moveTo(0, -30);
+      context.lineTo(4, -36);
+      context.stroke();
+      context.fillStyle = '#facc15';
+      context.beginPath();
+      context.arc(4, -37, 3, 0, Math.PI * 2);
+      context.fill();
+      context.restore();
+    }
+
+    function drawFinish() {
+      const x = levelWidth - 180 - cameraX;
+      if (x < -60 || x > viewport.width + 30) return;
+      context.fillStyle = '#475569';
+      context.fillRect(x, groundY() - 150, 8, 150);
+      context.fillStyle = '#f43f5e';
+      context.beginPath();
+      context.moveTo(x + 8, groundY() - 150);
+      context.lineTo(x + 65, groundY() - 132);
+      context.lineTo(x + 8, groundY() - 112);
+      context.closePath();
+      context.fill();
+      context.fillStyle = '#fff';
+      context.font = '900 12px Nunito, sans-serif';
+      context.fillText('FINISH', x - 5, groundY() - 164);
+    }
+
+    function drawScene(time = performance.now()) {
+      if (!viewport.width || !viewport.height) return;
+      context.clearRect(0, 0, viewport.width, viewport.height);
+      drawBackground();
+      drawPlatforms();
+      coins.forEach((coin) => drawCoin(coin, time));
+      drawFinish();
+      drawExplorer();
+    }
+
+    function updatePlayer(deltaTime) {
+      if (!running || modalOpen) return;
+      const previousBottom = player.y + player.height;
+      const speed = 250;
+      if (controls.left) {
+        player.x -= speed * deltaTime;
+        player.facing = -1;
+      }
+      if (controls.right) {
+        player.x += speed * deltaTime;
+        player.facing = 1;
+      }
+      player.x = Math.max(0, Math.min(levelWidth - player.width, player.x));
+      if (controls.jump && player.onGround) {
+        player.velocityY = -610;
+        player.onGround = false;
+      }
+      controls.jump = false;
+
+      player.velocityY = Math.min(760, player.velocityY + 1450 * deltaTime);
+      player.y += player.velocityY * deltaTime;
+      player.onGround = false;
+      const newBottom = player.y + player.height;
+      platformLayout().forEach((platform) => {
+        const horizontalOverlap = player.x + player.width > platform.x && player.x < platform.x + platform.width;
+        if (horizontalOverlap && player.velocityY >= 0 && previousBottom <= platform.y && newBottom >= platform.y) {
+          player.y = platform.y - player.height;
+          player.velocityY = 0;
+          player.onGround = true;
+        }
+      });
+      if (player.y > viewport.height + 80) {
+        player.x = Math.max(0, player.x - 100);
+        player.y = groundY() - player.height;
+        player.velocityY = 0;
+      }
+
+      cameraX = Math.max(0, Math.min(levelWidth - viewport.width, player.x - viewport.width * .38));
+      const finishX = levelWidth - 180;
+      if (player.x + player.width >= finishX) {
+        if (answeredCount === questions.length) {
+          finishGame();
+          return;
+        }
+        player.x = finishX - player.width;
+        document.getElementById('gameStatus').textContent =
+          `Jawab ${questions.length - answeredCount} koin lagi sebelum finish!`;
+        cameraX = Math.max(0, Math.min(levelWidth - viewport.width, player.x - viewport.width * .38));
+      }
+      checkCoinCollision();
+    }
+
+    function checkCoinCollision() {
+      if (modalOpen) return;
+      const centerX = player.x + player.width / 2;
+      const centerY = player.y + player.height / 2;
+      const touchedCoin = coins.find((coin) => coin.state === null && Math.hypot(centerX - coin.x, centerY - coin.y) < 38);
+      if (touchedCoin) openQuestion(touchedCoin.index);
+    }
+
+    function gameLoop(time) {
+      if (!running) return;
+      const deltaTime = lastFrameTime === null ? 1 / 60 : Math.min((time - lastFrameTime) / 1000, 0.05);
+      lastFrameTime = time;
+      updatePlayer(deltaTime);
+      drawScene(time);
+      frameId = requestAnimationFrame(gameLoop);
+    }
+
+    function openQuestion(index) {
+      const question = questions[index];
+      if (!question) return;
+      cancelQuestionAutoReturn();
+      modalOpen = true;
+      activeCoinIndex = index;
+      document.getElementById('modalQuestionNumber').textContent = `KOIN SOAL ${index + 1}/10`;
+      document.getElementById('questionText').textContent = question.question;
+      document.getElementById('answerFeedback').classList.add('hidden');
+      const options = document.getElementById('answerOptions');
+      options.replaceChildren();
+      question.options.forEach((option, optionIndex) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'rounded-xl border-2 border-sky-200 bg-sky-50 p-3 text-left text-sm font-extrabold text-slate-800 transition hover:border-indigo-400 hover:bg-indigo-50';
+        button.textContent = `${String.fromCharCode(65 + optionIndex)}. ${option}`;
+        button.addEventListener('click', () => answerQuestion(optionIndex));
+        options.appendChild(button);
+      });
+      const modal = document.getElementById('questionModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function answerQuestion(optionIndex) {
+      if (activeCoinIndex < 0 || !modalOpen) return;
+      const question = questions[activeCoinIndex];
+      const isCorrect = optionIndex === question.correctAnswer;
+      const coin = coins[activeCoinIndex];
+      coin.state = isCorrect;
+      answeredCount += 1;
+      if (isCorrect) score += 10;
+
+      const buttons = [...document.querySelectorAll('#answerOptions button')];
+      buttons.forEach((button, index) => {
+        button.disabled = true;
+        if (index === question.correctAnswer) button.classList.add('border-emerald-500', 'bg-emerald-100');
+        else if (index === optionIndex) button.classList.add('border-rose-500', 'bg-rose-100');
+      });
+
+      const feedback = document.getElementById('answerFeedback');
+      feedback.textContent = isCorrect
+        ? '✓ Benar! Koin berubah menjadi centang. +10 poin. Kembali otomatis dalam 2 detik.'
+        : '✕ Belum tepat. Koin berubah menjadi silang. Kembali otomatis dalam 2 detik.';
+      feedback.className = isCorrect
+        ? 'mt-3 rounded-xl bg-emerald-100 p-3 text-sm font-black text-emerald-900'
+        : 'mt-3 rounded-xl bg-rose-100 p-3 text-sm font-black text-rose-900';
+      autoReturnTimeout = setTimeout(() => {
+        autoReturnTimeout = null;
+        closeQuestion();
+      }, 2000);
+      document.getElementById('score').textContent = score;
+      document.getElementById('questionProgress').textContent = answeredCount;
+      document.getElementById('gameStatus').textContent = isCorrect ? 'Mantap! Lanjutkan perjalanan.' : 'Tidak apa-apa, lanjutkan perjalanan.';
+
+      if (window.parent !== window) {
+        window.parent.postMessage({
+          type: 'MISSION5_ANSWER',
+          missionNumber: 5,
+          questionIndex: activeCoinIndex,
+          isCorrect,
+          answeredCount,
+          correctCount: score / 10
+        }, '*');
+      }
+
+    }
+
+    function cancelQuestionAutoReturn() {
+      if (autoReturnTimeout !== null) clearTimeout(autoReturnTimeout);
+      autoReturnTimeout = null;
+    }
+
+    function closeQuestion() {
+      cancelQuestionAutoReturn();
+      const modal = document.getElementById('questionModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      modalOpen = false;
+      activeCoinIndex = -1;
+      if (answeredCount === questions.length) {
+        document.getElementById('gameStatus').textContent = 'Semua koin terkumpul! Sentuh garis FINISH untuk lanjut.';
+      }
+      drawScene();
+    }
+
+    function finishGame() {
+      running = false;
+      lastFrameTime = null;
+      if (frameId !== null) cancelAnimationFrame(frameId);
+      frameId = null;
+      if (window.parent !== window) {
+        continueToNextMission();
+        return;
+      }
+      document.getElementById('finishSummary').textContent = `Kamu menjawab ${answeredCount}/10 bola soal dengan ${score / 10} jawaban benar.`;
+      const screen = document.getElementById('finishScreen');
+      screen.classList.remove('hidden');
+      screen.classList.add('flex');
+    }
+
+    function continueToNextMission() {
+      if (window.parent !== window) {
+        window.parent.postMessage({
+          type: 'MISSION5_CONTINUE',
+          missionNumber: 5,
+          answeredCount,
+          results: coins.map((coin) => coin.state)
+        }, '*');
+      }
+    }
+
+    function startGame() {
+      if (questions.length !== 10) return;
+      resizeCanvas();
+      if (!coins.length) refreshCoins();
+      document.getElementById('startScreen').classList.add('hidden');
+      running = true;
+      lastFrameTime = null;
+      player.y = groundY() - player.height;
+      player.velocityY = 0;
+      player.x = 70;
+      cameraX = 0;
+      frameId = requestAnimationFrame(gameLoop);
+    }
+
+    document.getElementById('startButton').addEventListener('click', startGame);
+    document.getElementById('finishContinueButton').addEventListener('click', continueToNextMission);
+    window.addEventListener('resize', resizeCanvas);
+
+    window.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowLeft' || event.key.toLowerCase() === 'a') {
+        controls.left = true;
+        event.preventDefault();
+      }
+      if (event.key === 'ArrowRight' || event.key.toLowerCase() === 'd') {
+        controls.right = true;
+        event.preventDefault();
+      }
+      if (event.key === ' ' || event.key === 'ArrowUp' || event.key.toLowerCase() === 'w') {
+        controls.jump = true;
+        event.preventDefault();
+      }
+    });
+
+    window.addEventListener('keyup', (event) => {
+      if (event.key === 'ArrowLeft' || event.key.toLowerCase() === 'a') controls.left = false;
+      if (event.key === 'ArrowRight' || event.key.toLowerCase() === 'd') controls.right = false;
+    });
+
+    document.querySelectorAll('[data-control]').forEach((button) => {
+      const control = button.dataset.control;
+      button.addEventListener('pointerdown', (event) => {
+        event.preventDefault();
+        controls[control] = true;
+        if (control === 'jump') setTimeout(() => { controls.jump = false; }, 100);
+      });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach((eventName) => {
+        button.addEventListener(eventName, () => {
+          if (control !== 'jump') controls[control] = false;
+        });
+      });
+    });
+
+    if ('ResizeObserver' in window) {
+      const canvasResizeObserver = new ResizeObserver(() => {
+        const bounds = canvas.getBoundingClientRect();
+        if (bounds.width > 0 && bounds.height > 0
+          && (bounds.width !== viewport.width || bounds.height !== viewport.height)) {
+          resizeCanvas();
+        }
+      });
+      canvasResizeObserver.observe(canvas);
+    }
+
+    window.addEventListener('message', (event) => {
+      if (event.data?.type === 'MISSION5_QUESTIONS' && Array.isArray(event.data.questions) && event.data.questions.length === 10) {
+        resizeCanvas();
+        questions.splice(0, questions.length, ...event.data.questions);
+        if (!coins.length) refreshCoins();
+        document.getElementById('readyMessage').textContent = '10 soal siap. Sentuh koin melayang untuk menjawab.';
+        document.getElementById('startButton').disabled = false;
+      } else if (event.data?.type === 'MISSION5_PAUSE') {
+        running = false;
+        lastFrameTime = null;
+        if (frameId !== null) cancelAnimationFrame(frameId);
+        frameId = null;
+      } else if (event.data?.type === 'MISSION5_RESUME' && !document.getElementById('startScreen').classList.contains('hidden')) {
+        return;
+      } else if (event.data?.type === 'MISSION5_RESUME' && answeredCount < questions.length && document.getElementById('finishScreen').classList.contains('hidden')) {
+        running = true;
+        lastFrameTime = null;
+        frameId = requestAnimationFrame(gameLoop);
+      }
+    });
+
+    window.addEventListener('load', () => {
+      resizeCanvas();
+      refreshCoins();
+    });
+  </script>
+</body>
+</html>

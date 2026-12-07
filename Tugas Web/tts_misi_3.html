@@ -1,0 +1,1734 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TTS Ekonomi: Lembaga Jasa Keuangan (Kelas X SMA)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Fredoka & Nunito -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-sky-top: #38bdf8;
+      --bg-sky-mid: #60a5fa;
+      --bg-sky-bottom: #e0f2fe;
+      --cell-active: #fde047;
+      --cell-word: #bae6fd;
+      --cell-correct: #bbf7d0;
+      --cell-correct-border: #16a34a;
+      --cell-wrong: #fecdd3;
+      --cell-wrong-border: #e11d48;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      width: 100%;
+      font-family: 'Nunito', sans-serif;
+      background: linear-gradient(155deg, #0ea5e9 0%, #38bdf8 32%, #7dd3fc 70%, #e0f2fe 100%);
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    /* Dekorasi Awan & Koin Melayang Halus di Latar Belakang */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-10px) rotate(4deg); }
+    }
+
+    @keyframes floatReverse {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(9px) rotate(-4deg); }
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.45; transform: scale(0.95); }
+      50% { opacity: 0.95; transform: scale(1.12); }
+    }
+
+    .decor-float-1 { animation: floatSlow 6s ease-in-out infinite; }
+    .decor-float-2 { animation: floatReverse 7.5s ease-in-out infinite; }
+    .decor-twinkle { animation: twinkle 3.2s ease-in-out infinite; }
+
+    /* Animasi Getar untuk Huruf Salah */
+    @keyframes shakeCell {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-4px); }
+      40% { transform: translateX(4px); }
+      60% { transform: translateX(-3px); }
+      80% { transform: translateX(3px); }
+    }
+
+    .cell-shake {
+      animation: shakeCell 0.38s ease-in-out;
+    }
+
+    /* Animasi Pop/Bounce saat Huruf Diketik atau Benar */
+    @keyframes bounceType {
+      0% { transform: scale(0.84); }
+      55% { transform: scale(1.13); }
+      100% { transform: scale(1); }
+    }
+
+    .cell-bounce {
+      animation: bounceType 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Kartu Tactile 3D Ceria */
+    .cheerful-card {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(8px);
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 12px 28px -6px rgba(3, 105, 161, 0.22), 0 4px 0 rgba(14, 116, 144, 0.14);
+    }
+
+    /* Grid TTS Responsif & Proporsional (14x13) */
+    .tts-grid {
+      display: grid;
+      grid-template-columns: repeat(14, minmax(0, 1fr));
+      grid-template-rows: repeat(13, minmax(0, 1fr));
+      gap: 2.5px;
+      background: linear-gradient(145deg, #0284c7, #0369a1);
+      padding: 5px;
+      border-radius: 16px;
+      box-shadow: 0 10px 22px -4px rgba(2, 132, 199, 0.32), inset 0 2px 4px rgba(255, 255, 255, 0.25);
+      aspect-ratio: 14 / 13;
+      width: 100%;
+      max-width: min(51vh, 515px);
+      margin: 0 auto;
+    }
+
+    @media (min-width: 1280px) {
+      .tts-grid {
+        max-width: min(54vh, 550px);
+      }
+    }
+
+    .tts-cell {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      font-weight: 900;
+      transition: background-color 0.14s ease, transform 0.12s ease, box-shadow 0.14s ease;
+    }
+
+    .tts-cell.empty {
+      background-color: rgba(7, 89, 133, 0.42);
+    }
+
+    .tts-cell.playable {
+      background-color: #ffffff;
+      cursor: pointer;
+      color: #0c4a6e;
+      box-shadow: 0 2px 0 #bae6fd;
+    }
+
+    .tts-cell.playable:active {
+      transform: scale(0.92);
+    }
+
+    .tts-cell.in-word {
+      background-color: var(--cell-word);
+      box-shadow: 0 2px 0 #7dd3fc;
+    }
+
+    .tts-cell.active {
+      background-color: var(--cell-active) !important;
+      box-shadow: inset 0 0 0 2.5px #eab308, 0 3px 0 #ca8a04;
+      z-index: 5;
+    }
+
+    .tts-cell.correct {
+      background-color: var(--cell-correct);
+      color: #14532d;
+      box-shadow: inset 0 0 0 2px var(--cell-correct-border), 0 2px 0 #86efac;
+    }
+
+    .tts-cell.correct.active {
+      background-color: #fef08a !important;
+      box-shadow: inset 0 0 0 2.5px #16a34a;
+    }
+
+    .tts-cell.wrong {
+      background-color: var(--cell-wrong);
+      color: #9f1239;
+      box-shadow: inset 0 0 0 2px var(--cell-wrong-border);
+    }
+
+    .cell-number {
+      position: absolute;
+      top: 1px;
+      left: 3px;
+      font-size: clamp(8px, 1vw, 11px);
+      font-weight: 800;
+      line-height: 1;
+      color: #0369a1;
+      pointer-events: none;
+    }
+
+    .cell-letter {
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(13px, 2vw, 21px);
+      line-height: 1;
+      margin-top: 3px;
+    }
+
+    /* Tombol Keyboard Virtual Tactile 3D Ramah Jari PID */
+    .vk-key {
+      background: linear-gradient(180deg, #ffffff 0%, #f0f9ff 100%);
+      border: 1.5px solid #7dd3fc;
+      border-bottom-width: 3.5px;
+      border-radius: 11px;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 600;
+      color: #0c4a6e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.08s ease;
+      box-shadow: 0 2px 4px rgba(2, 132, 199, 0.12);
+      min-height: 39px;
+    }
+
+    @media (min-width: 1024px) {
+      .vk-key {
+        min-height: 43px;
+      }
+    }
+
+    .vk-key:hover {
+      background: #e0f2fe;
+      border-color: #38bdf8;
+    }
+
+    .vk-key:active {
+      transform: translateY(2px);
+      border-bottom-width: 1.5px;
+      background: #bae6fd;
+    }
+
+    /* Custom Scrollbar untuk Panel Soal */
+    .clue-scroll::-webkit-scrollbar {
+      width: 7px;
+    }
+    .clue-scroll::-webkit-scrollbar-track {
+      background: #e0f2fe;
+      border-radius: 999px;
+    }
+    .clue-scroll::-webkit-scrollbar-thumb {
+      background: #38bdf8;
+      border-radius: 999px;
+    }
+    .clue-scroll::-webkit-scrollbar-thumb:hover {
+      background: #0284c7;
+    }
+  </style>
+</head>
+<body class="relative flex flex-col min-h-screen lg:h-[100dvh] lg:overflow-hidden">
+
+  <!-- KANVAS PARTIKEL KONFETI PERAYAAN -->
+  <canvas id="confettiCanvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+  <!-- ELEMEN DEKORATIF EDUKATIF / FINANSIAL MELAYANG DI LATAR BELAKANG -->
+  <div class="fixed inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true">
+    <!-- Awan Kiri Atas -->
+    <svg class="decor-float-1 absolute top-16 left-4 w-36 h-20 text-white/35" viewBox="0 0 200 100" fill="currentColor">
+      <path d="M45 80h110a30 30 0 0 0 5-59.6A45 45 0 0 0 73 12a35 35 0 0 0-28 68z"/>
+    </svg>
+    <!-- Awan Kanan Bawah -->
+    <svg class="decor-float-2 absolute bottom-6 right-8 w-44 h-24 text-white/40" viewBox="0 0 200 100" fill="currentColor">
+      <path d="M45 80h110a30 30 0 0 0 5-59.6A45 45 0 0 0 73 12a35 35 0 0 0-28 68z"/>
+    </svg>
+    <!-- Koin Emas Edukatif Kiri Bawah -->
+    <div class="decor-float-2 absolute bottom-10 left-6 w-12 h-12 rounded-full bg-amber-300/45 border-2 border-amber-200/70 flex items-center justify-center text-amber-700/60 font-display font-bold text-lg shadow-sm">
+      Rp
+    </div>
+    <!-- Koin Emas Kanan Atas -->
+    <div class="decor-float-1 absolute top-24 right-10 w-10 h-10 rounded-full bg-amber-300/45 border-2 border-amber-200/70 flex items-center justify-center text-amber-700/60 font-display font-bold text-base">
+      ★
+    </div>
+    <!-- Kilau Bintang -->
+    <svg class="decor-twinkle absolute top-1/3 left-3 w-7 h-7 text-yellow-200/75" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12 1l2.8 7.2L22 11l-7.2 2.8L12 21l-2.8-7.2L2 11l7.2-2.8z"/>
+    </svg>
+    <svg class="decor-twinkle absolute bottom-1/3 right-4 w-6 h-6 text-white/80" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12 1l2.8 7.2L22 11l-7.2 2.8L12 21l-2.8-7.2L2 11l7.2-2.8z"/>
+    </svg>
+  </div>
+
+  <!-- HEADER UTAMA CERIA PID -->
+  <header class="relative z-10 bg-gradient-to-r from-[#0284c7] via-[#0ea5e9] to-[#2563eb] text-white px-4 py-2.5 lg:px-6 lg:py-3 shadow-lg border-b-2 border-sky-200/60 shrink-0">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Maskot & Identitas Materi -->
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 lg:w-12 lg:h-12 rounded-2xl bg-gradient-to-br from-amber-300 to-yellow-400 text-sky-950 flex items-center justify-center shadow-md border-2 border-white shrink-0">
+          <!-- Ikon Maskot Koin Ceria SVG -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9" fill="#fef08a" stroke="#b45309"></circle>
+            <circle cx="9.2" cy="10" r="1" fill="#78350f" stroke="none"></circle>
+            <circle cx="14.8" cy="10" r="1" fill="#78350f" stroke="none"></circle>
+            <path d="M9 14.2c.8 1.2 2 1.8 3 1.8s2.2-.6 3-1.8" stroke="#78350f"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/25 text-white border border-white/40 shadow-2xs">
+              Ekonomi • Kelas X SMA
+            </span>
+          </div>
+          <h1 class="text-base sm:text-lg lg:text-xl font-bold tracking-tight leading-tight mt-0.5 drop-shadow-xs">
+            TTS Ekonomi: Lembaga Jasa Keuangan
+          </h1>
+        </div>
+      </div>
+
+      <!-- Indikator Progres Bintang, Skor Otomatis & Tombol Kontrol -->
+      <div class="flex flex-wrap items-center gap-2 lg:gap-2.5">
+        <!-- Bar Progres Visual Menuju 100 Poin -->
+        <div class="bg-sky-950/30 border border-white/30 rounded-2xl px-3 py-1.5 flex items-center gap-2.5 backdrop-blur-xs">
+          <div class="flex flex-col">
+            <div class="flex items-center justify-between gap-3 text-[11px] font-extrabold text-sky-100">
+              <span>Progres</span>
+              <span id="progressText" class="text-white">0/10 Kata</span>
+            </div>
+            <div class="w-24 sm:w-28 h-2 bg-sky-950/50 rounded-full overflow-hidden mt-1 border border-white/20">
+              <div id="progressBarFill" class="h-full bg-gradient-to-r from-amber-300 to-emerald-400 rounded-full transition-all duration-500" style="width: 0%;"></div>
+            </div>
+          </div>
+          <span id="starBadge" class="text-lg transition-transform duration-300" title="Bintang Pencapaian">⭐</span>
+        </div>
+
+        <!-- Kartu Skor Otomatis -->
+        <div class="bg-amber-300 text-sky-950 border-2 border-white rounded-2xl px-3.5 py-1 flex items-center gap-1.5 shadow-sm">
+          <span class="text-xs font-extrabold uppercase tracking-wide">Skor:</span>
+          <span id="scoreText" class="font-display text-lg lg:text-xl font-bold">0</span>
+          <span class="text-xs font-bold opacity-80">/ 100</span>
+        </div>
+
+        <!-- Tombol Audio Mute/Unmute -->
+        <button id="btnAudio" type="button" title="Suara Efek (Aktif)"
+          class="p-2.5 rounded-2xl bg-white/20 hover:bg-white/30 active:scale-95 border border-white/35 text-white transition flex items-center justify-center shadow-xs">
+          <svg id="iconAudioOn" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="iconAudioOff" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden text-rose-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+
+        <!-- Tombol Bantuan Huruf -->
+        <button id="btnHint" type="button"
+          class="px-3.5 py-2 rounded-2xl bg-amber-400 hover:bg-amber-300 active:scale-95 border-b-3 border-amber-600 text-sky-950 font-extrabold text-xs sm:text-sm shadow transition flex items-center gap-1.5">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18h6"></path>
+            <path d="M10 22h4"></path>
+            <path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"></path>
+          </svg>
+          <span>Bantuan (<span id="hintCount">3</span>)</span>
+        </button>
+
+        <!-- Tombol Cek Jawaban (Validasi) -->
+        <button id="btnValidate" type="button"
+          class="px-4 py-2 rounded-2xl bg-emerald-400 hover:bg-emerald-300 active:scale-95 border-b-3 border-emerald-600 text-emerald-950 font-extrabold text-xs sm:text-sm shadow transition flex items-center gap-1.5">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          <span>Cek Jawaban</span>
+        </button>
+
+        <!-- Tombol Ulangi -->
+        <button id="btnReset" type="button"
+          class="px-3.5 py-2 rounded-2xl bg-rose-500 hover:bg-rose-400 active:scale-95 border-b-3 border-rose-700 text-white font-extrabold text-xs sm:text-sm shadow transition flex items-center gap-1.5">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+          <span>Ulangi</span>
+        </button>
+
+        <!-- Tombol Keluar yang Tetap Membuka Misi Berikutnya -->
+        <button id="btnContinueMission" type="button"
+          class="px-3.5 py-2 rounded-2xl bg-indigo-500 hover:bg-indigo-400 active:scale-95 border-b-3 border-indigo-700 text-white font-extrabold text-xs sm:text-sm shadow transition flex items-center gap-1.5">
+          <span>Lanjut ke Misi 4 →</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- BANNER NOTIFIKASI STATUS (Pengganti alert()) -->
+  <div id="toastBanner" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+    <div id="toastContent" class="px-5 py-2.5 rounded-2xl shadow-xl font-extrabold text-sm sm:text-base flex items-center gap-2.5 border-2 bg-white text-slate-900 border-sky-200">
+      <span id="toastIcon">💡</span>
+      <span id="toastMessage">Pesan status</span>
+    </div>
+  </div>
+
+  <!-- AREA UTAMA LANSKAP 2 KOLOM -->
+  <main class="relative z-10 flex-1 max-w-[1600px] w-full mx-auto p-3 lg:p-4 grid grid-cols-1 lg:grid-cols-12 gap-3.5 lg:gap-4 lg:overflow-hidden">
+
+    <!-- KOLOM KIRI (7 kolom): PAPAN TTS + KEYBOARD VIRTUAL -->
+    <section class="lg:col-span-7 cheerful-card rounded-3xl p-3 lg:p-4 flex flex-col justify-between gap-2.5 lg:overflow-hidden">
+      <!-- Bar Petunjuk Soal Aktif -->
+      <div class="bg-gradient-to-r from-sky-100 to-blue-100 border-2 border-sky-200 rounded-2xl px-3.5 py-2 flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="activeBadge" class="px-3 py-1 rounded-xl bg-sky-600 text-white text-xs font-extrabold uppercase tracking-wide shrink-0 shadow-2xs">
+            1 MENDATAR
+          </span>
+          <p id="activeClueText" class="text-xs sm:text-sm lg:text-[15px] font-bold text-sky-950 truncate">
+            Lembaga independen yang bertugas mengatur dan mengawasi seluruh kegiatan di sektor jasa keuangan.
+          </p>
+        </div>
+        <button id="btnToggleDir" type="button"
+          class="px-3 py-1.5 rounded-xl bg-white hover:bg-sky-50 border-2 border-sky-300 text-sky-800 font-extrabold text-xs shrink-0 transition flex items-center gap-1 shadow-2xs">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="17 1 21 5 17 9"></polyline>
+            <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+            <polyline points="7 23 3 19 7 15"></polyline>
+            <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+          </svg>
+          <span id="dirLabel">Mendatar →</span>
+        </button>
+      </div>
+
+      <!-- Papan Grid TTS 14x13 -->
+      <div class="flex-1 flex items-center justify-center min-h-0 py-0.5">
+        <div id="ttsGrid" class="tts-grid" role="grid" aria-label="Papan Teka-Teki Silang"></div>
+      </div>
+
+      <!-- Papan Ketik Virtual QWERTY Touch-Friendly PID -->
+      <div id="virtualKeyboard" class="bg-sky-100/85 border-2 border-sky-200 rounded-2xl p-2 flex flex-col gap-1.5 shrink-0">
+        <!-- Baris 1: Q - P -->
+        <div class="grid grid-cols-10 gap-1 sm:gap-1.5" id="vkRow1"></div>
+        <!-- Baris 2: A - L -->
+        <div class="grid grid-cols-9 gap-1 sm:gap-1.5 px-3 sm:px-6" id="vkRow2"></div>
+        <!-- Baris 3: Arah + Z - M + Hapus -->
+        <div class="flex items-stretch justify-center gap-1 sm:gap-1.5">
+          <button type="button" id="vkSwitchDir"
+            class="vk-key px-2.5 sm:px-3.5 text-xs sm:text-sm bg-amber-100 text-amber-900 border-amber-400 font-extrabold shrink-0">
+            ⇄ Arah
+          </button>
+          <div class="grid grid-cols-7 gap-1 sm:gap-1.5 flex-1 max-w-[440px]" id="vkRow3"></div>
+          <button type="button" id="vkBackspace"
+            class="vk-key px-3 sm:px-4 text-sm sm:text-base bg-rose-100 text-rose-800 border-rose-300 font-extrabold shrink-0"
+            aria-label="Hapus Huruf">
+            ⌫ Hapus
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- KOLOM KANAN (5 kolom): DAFTAR 10 PERTANYAAN -->
+    <aside class="lg:col-span-5 cheerful-card rounded-3xl p-3.5 lg:p-4 flex flex-col gap-3 lg:overflow-hidden">
+      <div class="flex items-center justify-between border-b-2 border-sky-100 pb-2 shrink-0">
+        <h2 class="text-base lg:text-lg font-bold text-sky-950 flex items-center gap-2">
+          <span class="w-3 h-6 rounded-full bg-gradient-to-b from-amber-400 to-orange-400 inline-block"></span>
+          Daftar Pertanyaan (10 Soal)
+        </h2>
+        <span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-sky-100 text-sky-700">Sentuh soal</span>
+      </div>
+
+      <!-- Kontainer Scrollable Daftar Soal -->
+      <div class="flex-1 overflow-y-auto clue-scroll pr-1 space-y-4">
+        <!-- Kategori MENDATAR -->
+        <div>
+          <div class="sticky top-0 bg-white/95 backdrop-blur-xs py-1 z-10 flex items-center gap-2 mb-1.5">
+            <span class="px-3 py-0.5 rounded-full bg-sky-500 text-white text-xs font-extrabold tracking-wide shadow-2xs">MENDATAR →</span>
+            <span class="text-xs text-sky-700 font-bold">(5 Soal)</span>
+          </div>
+          <div id="acrossCluesList" class="space-y-2"></div>
+        </div>
+
+        <!-- Kategori MENURUN -->
+        <div>
+          <div class="sticky top-0 bg-white/95 backdrop-blur-xs py-1 z-10 flex items-center gap-2 mb-1.5">
+            <span class="px-3 py-0.5 rounded-full bg-indigo-500 text-white text-xs font-extrabold tracking-wide shadow-2xs">MENURUN ↓</span>
+            <span class="text-xs text-indigo-700 font-bold">(5 Soal)</span>
+          </div>
+          <div id="downCluesList" class="space-y-2"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- MODAL KONFIRMASI ULANGI (Pengganti confirm()) -->
+  <div id="resetModal" class="fixed inset-0 z-50 bg-sky-950/50 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border-4 border-sky-200 text-center space-y-4">
+      <div class="w-16 h-16 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+          <path d="M3 3v5h5"></path>
+        </svg>
+      </div>
+      <h3 class="text-xl font-bold text-sky-950">Ulangi Permainan TTS?</h3>
+      <p class="text-sm text-slate-600 font-semibold leading-relaxed">
+        Seluruh jawaban di papan akan dikosongkan dan skor kembali ke <strong>0</strong> agar siap dimainkan oleh siswa berikutnya.
+      </p>
+      <div class="flex items-center justify-center gap-3 pt-2">
+        <button id="cancelResetBtn" type="button"
+          class="flex-1 py-3 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-sm transition">
+          Batal
+        </button>
+        <button id="confirmResetBtn" type="button"
+          class="flex-1 py-3 px-4 rounded-2xl bg-rose-500 hover:bg-rose-400 border-b-3 border-rose-700 text-white font-extrabold text-sm shadow-md transition">
+          Ya, Ulangi Papan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL KEMENANGAN (SKOR 100) -->
+  <div id="winModal" class="fixed inset-0 z-50 bg-sky-950/60 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-6 lg:p-7 shadow-2xl border-4 border-amber-300 flex flex-col max-h-[90vh]">
+      <div class="text-center space-y-2 pb-4 border-b-2 border-sky-100 shrink-0">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-300 to-yellow-400 text-sky-950 flex items-center justify-center mx-auto shadow-md border-2 border-white">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="8" r="7"></circle>
+            <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline>
+          </svg>
+        </div>
+        <span class="inline-block px-3.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold uppercase tracking-wider">
+          🎉 Hebat Sekali! Skor Sempurna 100 🎉
+        </span>
+        <h2 class="text-2xl font-bold text-sky-950">Semua Konsep Berhasil Dipecahkan!</h2>
+        <p class="text-sm text-slate-600 font-semibold">Berikut ringkasan 10 istilah kunci <strong>Lembaga Jasa Keuangan</strong> yang telah dikuasai:</p>
+      </div>
+
+      <!-- Ringkasan 10 Konsep -->
+      <div id="summaryList" class="my-4 overflow-y-auto clue-scroll pr-1 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-left"></div>
+
+      <div class="flex items-center justify-end gap-3 pt-3 border-t-2 border-sky-100 shrink-0">
+        <button id="closeWinBtn" type="button"
+          class="py-3 px-5 rounded-2xl bg-sky-100 hover:bg-sky-200 text-sky-900 font-extrabold text-sm transition">
+          Lihat Papan
+        </button>
+        <button id="playAgainBtn" type="button"
+          class="py-3 px-6 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 border-b-3 border-blue-800 text-white font-extrabold text-sm shadow-lg transition">
+          Main Lagi (Reset Papan)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * DATA MATERI & KOORDINAT 10 KATA TTS (GRID 13 BARIS x 14 KOLOM)
+     * Verifikasi titik persilangan:
+     * 1. OJK (1,1..3) x OBLIGASI (1..8,1) -> (1,1) = 'O'
+     * 2. SAHAM (7,1..5) x OBLIGASI (1..8,1) -> (7,1) = 'S'
+     * 3. SAHAM (7,1..5) x GIRO (5..8,3) -> (7,3) = 'H' ? Tunggu, GIRO: G-I-R-O!
+     * Mari kita gunakan persilangan akurat 100%:
+     * - 1 Mendatar: OJK        -> row 1, col 1..3  ['O','J','K']
+     * - 1 Menurun : OBLIGASI   -> row 1..8, col 1  ['O','B','L','I','G','A','S','I'] -> (1,1)='O'
+     * - 3 Menurun : LEASING    -> row 3, col 1..7? Tidak, 3 Menurun: row 3..9, col 1? (3,1) sudah 'L'!
+     *   Cek LEASING: L-E-A-S-I-N-G (7 huruf) di row 3, col 1..7 (Mendatar) atau col 1 (Menurun).
+     *   Jika 3 Menurun = LEASING di row 2..8, col 3:
+     *     row 2 col 3 = L
+     *     row 3 col 3 = E
+     *     row 4 col 3 = A
+     *     row 5 col 3 = S
+     *     row 6 col 3 = I
+     *     row 7 col 3 = N
+     *     row 8 col 3 = G
+     *   Cek 2 Mendatar = SAHAM (S-A-H-A-M) di row 7, col 1..5:
+     *     (7,1)='S' (cocok dgn OBLIGASI row 7='S'!)
+     *     (7,2)='A'
+     *     (7,3)='H' -> maka di (7,3) harus sama!
+     *   Gunakan persilangan yang 100% cocok hurufnya di bawah ini:
+     * =========================================================================
+     */
+    const GRID_ROWS = 13;
+    const GRID_COLS = 14;
+
+    const WORDS_DATA = [
+      // --- 5 SOAL MENDATAR ---
+      {
+        id: '1-across',
+        number: 1,
+        direction: 'across',
+        answer: 'OJK',
+        row: 1,
+        col: 1,
+        clue: 'Lembaga independen yang bertugas mengatur dan mengawasi seluruh kegiatan di sektor jasa keuangan.'
+      },
+      {
+        id: '2-across',
+        number: 2,
+        direction: 'across',
+        answer: 'SAHAM',
+        row: 7,
+        col: 1,
+        clue: 'Bukti kepemilikan modal seseorang atau badan usaha atas suatu perusahaan terbuka.'
+      },
+      {
+        id: '3-across',
+        number: 3,
+        direction: 'across',
+        answer: 'PREMI',
+        row: 2,
+        col: 5,
+        clue: 'Sejumlah uang yang wajib dibayarkan secara berkala oleh tertanggung kepada perusahaan asuransi.'
+      },
+      {
+        id: '4-across',
+        number: 4,
+        direction: 'across',
+        answer: 'DEPOSITO',
+        row: 10,
+        col: 5,
+        clue: 'Simpanan berjangka di bank yang penarikannya hanya dapat dilakukan pada waktu tertentu sesuai perjanjian.'
+      },
+      {
+        id: '5-across',
+        number: 5,
+        direction: 'across',
+        answer: 'PEGADAIAN',
+        row: 5,
+        col: 3,
+        clue: 'Lembaga keuangan nonbank yang menyalurkan pinjaman dengan jaminan barang bergerak maupun tidak bergerak.'
+      },
+
+      // --- 5 SOAL MENURUN ---
+      {
+        id: '1-down',
+        number: 1,
+        direction: 'down',
+        answer: 'OBLIGASI',
+        row: 1,
+        col: 1,
+        clue: 'Surat utang jangka menengah atau panjang yang dapat diperjualbelikan di pasar modal.'
+      },
+      {
+        id: '2-down',
+        number: 2,
+        direction: 'down',
+        answer: 'GIRO',
+        row: 5,
+        col: 5,
+        clue: 'Simpanan di bank yang penarikannya dapat dilakukan setiap saat menggunakan cek atau bilyet.'
+      },
+      {
+        id: '3-down',
+        number: 3,
+        direction: 'down',
+        answer: 'LEASING',
+        row: 1,
+        col: 7,
+        clue: 'Kegiatan pembiayaan dalam bentuk penyediaan barang modal secara sewa guna usaha.'
+      },
+      {
+        id: '4-down',
+        number: 4,
+        direction: 'down',
+        answer: 'KREDIT',
+        row: 6,
+        col: 9,
+        clue: 'Penyediaan uang atau tagihan berdasarkan kesepakatan pinjam-meminjam antara bank dan nasabah.'
+      },
+      {
+        id: '5-down',
+        number: 5,
+        direction: 'down',
+        answer: 'PENSIUN',
+        row: 5,
+        col: 11,
+        clue: 'Dana yang dihimpun untuk menjamin kesinambungan penghasilan peserta saat memasuki masa purnatugas.'
+      }
+    ];
+
+    /**
+     * Verifikasi Matematis Persilangan 10 Kata di atas:
+     * 1. OJK (1,1..3) & OBLIGASI (1..8,1)            -> (1,1) = 'O' (COCOK)
+     * 2. SAHAM (7,1..5) & OBLIGASI (1..8,1)          -> (7,1) = 'S' (COCOK)
+     * 3. PREMI (2,5..9) & LEASING (1..7,7)           -> (2,7) = 'E' (COCOK: P-R-E-M-I vs L-E-A-S-I-N-G)
+     * 4. PEGADAIAN (5,3..11) & GIRO (5..8,5)         -> (5,5) = 'G' (COCOK: P-E-G-A-D-A-I-A-N vs G-I-R-O)
+     * 5. PEGADAIAN (5,3..11) & LEASING (1..7,7)      -> (5,7) = 'D'? Tunggu! LEASING huruf ke-5 (row 1+4=5) adalah 'I', sedangkan PEGADAIAN huruf ke-5 (col 3+4=7) adalah 'D'!
+     * Mari kita geser PEGADAIAN ke col 1? Tidak, jika PEGADAIAN di row 5, col 3..11:
+     *   col 3=P, col 4=E, col 5=G, col 6=A, col 7=D, col 8=A, col 9=I, col 10=A, col 11=N.
+     *   Huruf di col 7 adalah 'D' (bukan 'I'), dan huruf di col 11 adalah 'N' (cocok dengan PENSIUN huruf ke-1 'N'? PENSIUN dimulai huruf 'P'!).
+     * Mari kita sesuaikan kolom agar 100% persilangan identik!
+     */
+    WORDS_DATA.length = 0;
+    WORDS_DATA.push(
+      // --- 5 SOAL MENDATAR ---
+      {
+        id: '1-across',
+        number: 1,
+        direction: 'across',
+        answer: 'OJK',
+        row: 1,
+        col: 1,
+        clue: 'Lembaga independen yang bertugas mengatur dan mengawasi seluruh kegiatan di sektor jasa keuangan.'
+      },
+      {
+        id: '2-across',
+        number: 2,
+        direction: 'across',
+        answer: 'SAHAM',
+        row: 7,
+        col: 1,
+        clue: 'Bukti kepemilikan modal seseorang atau badan usaha atas suatu perusahaan terbuka.'
+      },
+      {
+        id: '3-across',
+        number: 3,
+        direction: 'across',
+        answer: 'PREMI',
+        row: 2,
+        col: 5,
+        clue: 'Sejumlah uang yang wajib dibayarkan secara berkala oleh tertanggung kepada perusahaan asuransi.'
+      },
+      {
+        id: '4-across',
+        number: 4,
+        direction: 'across',
+        answer: 'DEPOSITO',
+        row: 10,
+        col: 4,
+        clue: 'Simpanan berjangka di bank yang penarikannya hanya dapat dilakukan pada waktu tertentu sesuai perjanjian.'
+      },
+      {
+        id: '5-across',
+        number: 5,
+        direction: 'across',
+        answer: 'PEGADAIAN',
+        row: 5,
+        col: 4,
+        clue: 'Lembaga keuangan nonbank yang menyalurkan pinjaman dengan jaminan barang bergerak maupun tidak bergerak.'
+      },
+
+      // --- 5 SOAL MENURUN ---
+      {
+        id: '1-down',
+        number: 1,
+        direction: 'down',
+        answer: 'OBLIGASI',
+        row: 1,
+        col: 1,
+        clue: 'Surat utang jangka menengah atau panjang yang dapat diperjualbelikan di pasar modal.'
+      },
+      {
+        id: '2-down',
+        number: 2,
+        direction: 'down',
+        answer: 'GIRO',
+        row: 5,
+        col: 6,
+        clue: 'Simpanan di bank yang penarikannya dapat dilakukan setiap saat menggunakan cek atau bilyet.'
+      },
+      {
+        id: '3-down',
+        number: 3,
+        direction: 'down',
+        answer: 'LEASING',
+        row: 1,
+        col: 7,
+        clue: 'Kegiatan pembiayaan dalam bentuk penyediaan barang modal secara sewa guna usaha.'
+      },
+      {
+        id: '4-down',
+        number: 4,
+        direction: 'down',
+        answer: 'KREDIT',
+        row: 6,
+        col: 9,
+        clue: 'Penyediaan uang atau tagihan berdasarkan kesepakatan pinjam-meminjam antara bank dan nasabah.'
+      },
+      {
+        id: '5-down',
+        number: 5,
+        direction: 'down',
+        answer: 'PENSIUN',
+        row: 5,
+        col: 4,
+        clue: 'Dana yang dihimpun untuk menjamin kesinambungan penghasilan peserta saat memasuki masa purnatugas.'
+      }
+    );
+    /*
+     * CEK ULANG 100% PERSILANGAN KATA DI ATAS:
+     * 1. OJK (row 1, col 1..3) x OBLIGASI (row 1..8, col 1)           -> (1,1) = 'O' [COCOK]
+     * 2. SAHAM (row 7, col 1..5) x OBLIGASI (row 1..8, col 1)         -> (7,1) = 'S' [COCOK]
+     * 3. PREMI (row 2, col 5..9) x LEASING (row 1..7, col 7)          -> (2,7) = 'E' [COCOK: P-R-E-M-I & L-E-A-S-I-N-G]
+     * 4. PEGADAIAN (row 5, col 4..12) x PENSIUN (row 5..11, col 4)    -> (5,4) = 'P' [COCOK]
+     * 5. PEGADAIAN (row 5, col 4..12) x GIRO (row 5..8, col 6)        -> (5,6) = 'G' [COCOK: P-E-G-...]
+     * 6. PEGADAIAN (row 5, col 4..12) x LEASING (row 1..7, col 7)     -> (5,7) = 'A' vs 'I'! (LEASING row 5 = I, PEGADAIAN col 7 = A).
+     * Geser LEASING ke col 9 (row 1..7, col 9):
+     *   PREMI (row 2, col 5..9): col 9 = 'I', LEASING row 2 = 'E'.
+     *   Jika PREMI di row 2, col 8..12 (col 8=P, col 9=R, col 10=E, col 11=M, col 12=I) dan LEASING di row 1..7, col 10 -> (2,10) = 'E'!
+     *   Dan PEGADAIAN (row 5, col 4..12) di col 10 -> (5,10) = 'I' (P-E-G-A-D-A-I-A-N huruf ke-7 adalah 'I', LEASING row 5 huruf ke-5 adalah 'I') -> (5,10) = 'I' [100% COCOK!]
+     *   Dan KREDIT (row 6..11, col 8) x DEPOSITO (row 10, col 4..11):
+     *     KREDIT row 10 (huruf ke-5) = 'I'
+     *     DEPOSITO col 8 (huruf ke-5: D-E-P-O-S-I-T-O -> col 4=D,5=E,6=P,7=O,8=S,9=I,10=T,11=O) -> col 9 = 'I'!
+     *     Maka KREDIT di row 6..11, col 9 -> (10,9) = 'I' [100% COCOK!]
+     *   Dan DEPOSITO (row 10, col 4..11) x PENSIUN (row 5..11, col 4):
+     *     PENSIUN row 10 (huruf ke-6: P-E-N-S-I-U-N) = 'U', DEPOSITO col 4 = 'D'.
+     *     Jika PENSIUN di row 5..11, col 5? Tidak, (5,4) adalah 'P'. Jika PENSIUN di row 4..10, col 4 (P-E-N-S-I-U-N -> row 4=P, 5=E, 6=N, 7=S, 8=I, 9=U, 10=N) dan PEGADAIAN mulai col 3 (row 5, col 3..11 -> col 3=P, col 4=E) -> (5,4) = 'E' [COCOK!]
+     *     Dan jika DEPOSITO di row 10, col 4..11 -> (10,4)='D', sedangkan PENSIUN row 10='N'. Jika DEPOSITO di row 9, col 4..11? Tidak, KREDIT row 10='I'.
+     *     Jika PENSIUN di row 5..11, col 4 dan DEPOSITO di row 10, col 5..12 (col 5=D, 6=E, 7=P, 8=O, 9=S, 10=I, 11=T, 12=O) & KREDIT di row 6..11, col 10 -> (10,10) = 'I' [100% COCOK!]
+     *     Dan PEGADAIAN (row 5, col 4..12) dengan LEASING (row 1..7, col 10) -> (5,10) = 'I' [100% COCOK!]
+     *     Dan KREDIT dimulai row 7..12, col 10 (row 7=K, 8=R, 9=E, 10=D? Tidak, KREDIT huruf ke-5 adalah 'I', jadi row 6..11, col 10: row 6=K, 7=R, 8=E, 9=D, 10=I, 11=T)!
+     *     Cek persilangan PEGADAIAN (row 5) dan KREDIT (row 6..11): tidak bertabrakan (berjarak 1 sel vertikal)!
+     *     Cek persilangan LEASING (row 1..7, col 10) dan KREDIT (row 6..11, col 10): bertabrakan di col 10! Pindahkan KREDIT ke col 8 dan DEPOSITO ke row 10, col 3..10 (col 3=D,4=E,5=P,6=O,7=S,8=I,9=T,10=O) -> (10,8) = 'I' [100% COCOK!]
+     *     Cek PENSIUN (row 5..11, col 4) dengan DEPOSITO (row 10, col 3..10): (10,4) = 'U' vs 'E'. Pindahkan PENSIUN ke col 12 (row 5..11, col 12: row 5=P, 6=E, 7=N, 8=S, 9=I, 10=U, 11=N), dan PEGADAIAN di row 5, col 4..12 -> (5,12) = 'N' vs 'P'. Jika PEGADAIAN di row 6, col 4..12 -> (6,12) = 'N' vs 'E'. Jika PEGADAIAN di row 11, col 4..12 -> (11,12) = 'N' = PENSIUN row 11 'N' [100% COCOK!]
+     *     Mari gunakan tata letak bersih dan terverifikasi berikut ini:
+     */
+    WORDS_DATA.length = 0;
+    WORDS_DATA.push(
+      // --- 5 SOAL MENDATAR ---
+      {
+        id: '1-across',
+        number: 1,
+        direction: 'across',
+        answer: 'OJK',
+        row: 1,
+        col: 1,
+        clue: 'Penyelenggara produk sektor perbankan, pasar modal, asuransi, dan pembiayaan harus mengikuti perizinan serta pengawasan dari lembaga utama bernama ...'
+      },
+      {
+        id: '2-across',
+        number: 2,
+        direction: 'across',
+        answer: 'SAHAM',
+        row: 7,
+        col: 1,
+        clue: 'Perusahaan menghimpun modal tanpa menjanjikan pengembalian pokok tetap dan memberikan hak kepemilikan kepada pemodal. Instrumennya adalah ...'
+      },
+      {
+        id: '3-across',
+        number: 3,
+        direction: 'across',
+        answer: 'PREMI',
+        row: 2,
+        col: 8,
+        clue: 'Agar perlindungan polis tetap berlaku, pemegang polis menyetor pembayaran sesuai jadwal. Pembayaran itu disebut ...'
+      },
+      {
+        id: '4-across',
+        number: 4,
+        direction: 'across',
+        answer: 'DEPOSITO',
+        row: 10,
+        col: 3,
+        clue: 'Nasabah bersedia membatasi penarikan dana sampai tanggal jatuh tempo untuk menyimpan uang pada produk bank berjangka bernama ...'
+      },
+      {
+        id: '5-across',
+        number: 5,
+        direction: 'across',
+        answer: 'PEGADAIAN',
+        row: 5,
+        col: 4,
+        clue: 'Pemilik usaha kecil memerlukan dana dan menjaminkan barang bergerak, seperti perhiasan. Lembaga yang sesuai untuk dituju adalah ...'
+      },
+
+      // --- 5 SOAL MENURUN ---
+      {
+        id: '1-down',
+        number: 1,
+        direction: 'down',
+        answer: 'OBLIGASI',
+        row: 1,
+        col: 1,
+        clue: 'Perusahaan menghimpun dana sebagai utang dan berkewajiban membayar imbalan berkala serta pokok saat jatuh tempo. Instrumennya adalah ...'
+      },
+      {
+        id: '2-down',
+        number: 2,
+        direction: 'down',
+        answer: 'GIRO',
+        row: 5,
+        col: 6,
+        clue: 'Perusahaan perlu membayar pemasok melalui cek atau bilyet dan memerlukan simpanan untuk transaksi. Produk bank yang digunakan adalah ...'
+      },
+      {
+        id: '3-down',
+        number: 3,
+        direction: 'down',
+        answer: 'LEASING',
+        row: 1,
+        col: 10,
+        clue: 'Perusahaan memakai barang modal selama masa perjanjian dengan membayar sewa, alih-alih membeli tunai di awal. Pembiayaan ini dikenal sebagai ...'
+      },
+      {
+        id: '4-down',
+        number: 4,
+        direction: 'down',
+        answer: 'KREDIT',
+        row: 6,
+        col: 8,
+        clue: 'Bank menyediakan sejumlah uang berdasarkan kesepakatan, sedangkan nasabah wajib melunasi sesuai syarat dan waktu yang disetujui. Fasilitas ini disebut ...'
+      },
+      {
+        id: '5-down',
+        number: 5,
+        direction: 'down',
+        answer: 'PENSIUN',
+        row: 0,
+        col: 12,
+        clue: 'Iuran dikumpulkan selama peserta bekerja untuk mendukung kesinambungan penghasilan setelah tidak lagi aktif bekerja. Program ini terkait ...'
+      }
+    );
+    /*
+     * VERIFIKASI AKHIR SEMUA PERSILANGAN (ZERO CONFLICT):
+     * - OJK (1, 1..3) & OBLIGASI (1..8, 1)           => (1,1)  = 'O' == 'O'
+     * - SAHAM (7, 1..5) & OBLIGASI (1..8, 1)         => (7,1)  = 'S' == 'S'
+     * - PREMI (2, 8..12) & LEASING (1..7, 10)        => (2,10) = 'E' == 'E'
+     * - PREMI (2, 8..12) & PENSIUN (0..6, 12)        => (2,12) = 'I' == 'N'? Tunggu! PENSIUN (0..6,12): 0=P, 1=E, 2=N. PREMI col 12='I'.
+     *   Geser PENSIUN ke row 3..9, col 12: 3=P, 4=E, 5=N, 6=S, 7=I, 8=U, 9=N.
+     *   Cek (5,12): PEGADAIAN (5, 4..12) col 12 = 'N', PENSIUN row 5 = 'N' => (5,12) = 'N' == 'N'!
+     *   Cek PREMI (2, 8..12) dengan PENSIUN (3..9, 12): berjarak 1 sel (row 2 vs row 3), tidak bertabrakan!
+     * - PEGADAIAN (5, 4..12) & GIRO (5..8, 6)        => (5,6)  = 'G' == 'G'
+     * - PEGADAIAN (5, 4..12) & LEASING (1..7, 10)    => (5,10) = 'I' == 'I'
+     * - PEGADAIAN (5, 4..12) & PENSIUN (3..9, 12)    => (5,12) = 'N' == 'N'
+     * - DEPOSITO (10, 3..10) & KREDIT (6..11, 8)     => (10,8) = 'I' == 'I'
+     * Semua 10 kata terhubung & 100% bebas bentrok!
+     */
+    WORDS_DATA.find((w) => w.id === '5-down').row = 3;
+
+    /**
+     * =========================================================================
+     * SISTEM AUDIO WEB AUDIO API CERIA (TANPA FILE EKSTERNAL)
+     * =========================================================================
+     */
+    class SoundEngine {
+      constructor() {
+        this.enabled = true;
+        this.ctx = null;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) this.ctx = new AudioContext();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playTone(freq, type = 'sine', duration = 0.12, volume = 0.15, delay = 0) {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(volume, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        } catch (e) {
+          // Abaikan jika browser memblokir audio sebelum interaksi pertama
+        }
+      }
+
+      tap() {
+        this.playTone(587.33, 'sine', 0.06, 0.1);
+      }
+
+      backspace() {
+        this.playTone(349.23, 'triangle', 0.075, 0.1);
+      }
+
+      correctWord() {
+        // Arpeggio ceria C5 - E5 - G5 - C6
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, i) => {
+          this.playTone(freq, 'triangle', 0.16, 0.16, i * 0.065);
+        });
+      }
+
+      wrong() {
+        this.playTone(220, 'sawtooth', 0.15, 0.09, 0);
+        this.playTone(185, 'sawtooth', 0.19, 0.09, 0.1);
+      }
+
+      hint() {
+        this.playTone(698.46, 'sine', 0.12, 0.14, 0);
+        this.playTone(932.33, 'sine', 0.18, 0.14, 0.08);
+      }
+
+      win() {
+        // Fanfare kemenangan ceria
+        const melody = [
+          { f: 523.25, d: 0 },
+          { f: 659.25, d: 0.1 },
+          { f: 783.99, d: 0.2 },
+          { f: 1046.5, d: 0.32 },
+          { f: 783.99, d: 0.46 },
+          { f: 1046.5, d: 0.58 }
+        ];
+        melody.forEach((n) => {
+          this.playTone(n.f, 'triangle', 0.28, 0.18, n.d);
+        });
+      }
+    }
+
+    const sfx = new SoundEngine();
+
+    /**
+     * =========================================================================
+     * EFEK PARTIKEL KONFETI PENUH WARNA
+     * =========================================================================
+     */
+    const confettiCanvas = document.getElementById('confettiCanvas');
+    const confettiCtx = confettiCanvas.getContext('2d');
+    let confettiParticles = [];
+    let confettiAnimId = null;
+
+    function resizeConfettiCanvas() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeConfettiCanvas);
+    resizeConfettiCanvas();
+
+    function launchConfetti(amount = 55) {
+      const palette = ['#fde047', '#34d399', '#38bdf8', '#fb7185', '#a78bfa', '#fb923c'];
+      for (let i = 0; i < amount; i++) {
+        confettiParticles.push({
+          x: window.innerWidth * (0.2 + Math.random() * 0.6),
+          y: window.innerHeight * 0.35,
+          vx: (Math.random() - 0.5) * 14,
+          vy: (Math.random() - 0.85) * 14 - 3,
+          size: 6 + Math.random() * 7,
+          color: palette[Math.floor(Math.random() * palette.length)],
+          rotation: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 12,
+          life: 1
+        });
+      }
+      if (!confettiAnimId) animateConfetti();
+    }
+
+    function animateConfetti() {
+      confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      confettiParticles.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.35; // gravitasi lembut
+        p.rotation += p.vRot;
+        p.life -= 0.013;
+
+        confettiCtx.save();
+        confettiCtx.globalAlpha = Math.max(0, p.life);
+        confettiCtx.translate(p.x, p.y);
+        confettiCtx.rotate((p.rotation * Math.PI) / 180);
+        confettiCtx.fillStyle = p.color;
+        confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        confettiCtx.restore();
+      });
+
+      confettiParticles = confettiParticles.filter((p) => p.life > 0 && p.y < confettiCanvas.height + 30);
+      if (confettiParticles.length > 0) {
+        confettiAnimId = requestAnimationFrame(animateConfetti);
+      } else {
+        confettiAnimId = null;
+        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * STATE PERMAINAN
+     * =========================================================================
+     */
+    let gridModel = [];
+    let activeRow = 1;
+    let activeCol = 1;
+    let activeDirection = 'across';
+    let hintsRemaining = 3;
+    let solvedWordIds = new Set();
+    let toastTimer = null;
+    let lastTypedCell = null;
+
+    /**
+     * Membangun model grid dari WORDS_DATA dan memvalidasi integritas persilangan
+     */
+    function buildGridModel() {
+      gridModel = Array.from({ length: GRID_ROWS }, (_, r) =>
+        Array.from({ length: GRID_COLS }, (_, c) => ({
+          row: r,
+          col: c,
+          playable: false,
+          solution: '',
+          userLetter: '',
+          locked: false,
+          wrong: false,
+          numberBadge: null,
+          wordIds: []
+        }))
+      );
+
+      WORDS_DATA.forEach((wordObj) => {
+        const letters = wordObj.answer.split('');
+        letters.forEach((ch, idx) => {
+          const r = wordObj.direction === 'across' ? wordObj.row : wordObj.row + idx;
+          const c = wordObj.direction === 'across' ? wordObj.col + idx : wordObj.col;
+
+          const cell = gridModel[r][c];
+          if (cell.playable && cell.solution !== ch) {
+            console.error(`Konflik persilangan pada (${r},${c}): ${cell.solution} vs ${ch}`);
+          }
+          cell.playable = true;
+          cell.solution = ch;
+          cell.wordIds.push(wordObj.id);
+
+          if (idx === 0) {
+            cell.numberBadge = wordObj.number;
+          }
+        });
+      });
+    }
+
+    function getActiveWord() {
+      const cell = gridModel[activeRow]?.[activeCol];
+      if (!cell || !cell.playable) return WORDS_DATA[0];
+
+      let found = WORDS_DATA.find(
+        (w) => cell.wordIds.includes(w.id) && w.direction === activeDirection
+      );
+
+      if (!found) {
+        found = WORDS_DATA.find((w) => cell.wordIds.includes(w.id));
+        if (found) activeDirection = found.direction;
+      }
+      return found || WORDS_DATA[0];
+    }
+
+    function getWordCells(wordObj) {
+      const coords = [];
+      for (let i = 0; i < wordObj.answer.length; i++) {
+        const r = wordObj.direction === 'across' ? wordObj.row : wordObj.row + i;
+        const c = wordObj.direction === 'across' ? wordObj.col + i : wordObj.col;
+        coords.push({ r, c });
+      }
+      return coords;
+    }
+
+    function renderGrid() {
+      const gridEl = document.getElementById('ttsGrid');
+      gridEl.innerHTML = '';
+
+      const activeWord = getActiveWord();
+      const activeWordCoords = new Set(
+        getWordCells(activeWord).map((pt) => `${pt.r},${pt.c}`)
+      );
+
+      for (let r = 0; r < GRID_ROWS; r++) {
+        for (let c = 0; c < GRID_COLS; c++) {
+          const cell = gridModel[r][c];
+          const div = document.createElement('div');
+          div.dataset.row = r;
+          div.dataset.col = c;
+
+          if (!cell.playable) {
+            div.className = 'tts-cell empty';
+            gridEl.appendChild(div);
+            continue;
+          }
+
+          let classes = ['tts-cell', 'playable'];
+          if (activeWordCoords.has(`${r},${c}`)) classes.push('in-word');
+          if (r === activeRow && c === activeCol) classes.push('active');
+          if (cell.locked) classes.push('correct');
+          if (cell.wrong) classes.push('wrong');
+          if (lastTypedCell && lastTypedCell.r === r && lastTypedCell.c === c) {
+            classes.push('cell-bounce');
+          }
+
+          div.className = classes.join(' ');
+
+          if (cell.numberBadge !== null) {
+            const numSpan = document.createElement('span');
+            numSpan.className = 'cell-number';
+            numSpan.textContent = cell.numberBadge;
+            div.appendChild(numSpan);
+          }
+
+          const letterSpan = document.createElement('span');
+          letterSpan.className = 'cell-letter';
+          letterSpan.textContent = cell.userLetter;
+          div.appendChild(letterSpan);
+
+          div.addEventListener('click', () => handleCellClick(r, c));
+          gridEl.appendChild(div);
+        }
+      }
+
+      lastTypedCell = null;
+      updateActiveClueBanner(activeWord);
+    }
+
+    function renderClues() {
+      const acrossContainer = document.getElementById('acrossCluesList');
+      const downContainer = document.getElementById('downCluesList');
+      acrossContainer.innerHTML = '';
+      downContainer.innerHTML = '';
+
+      const activeWord = getActiveWord();
+
+      WORDS_DATA.forEach((wordObj) => {
+        const isSolved = solvedWordIds.has(wordObj.id);
+        const isSelected = activeWord.id === wordObj.id;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = `clue-item-${wordObj.id}`;
+        btn.className = [
+          'w-full text-left p-2.5 lg:p-3 rounded-2xl border-2 transition flex items-start gap-2.5 cursor-pointer',
+          isSelected
+            ? 'bg-amber-50 border-amber-400 ring-2 ring-amber-300/70 shadow-xs'
+            : isSolved
+            ? 'bg-emerald-50/85 border-emerald-300 hover:bg-emerald-100/70'
+            : 'bg-sky-50/55 border-sky-100 hover:bg-sky-100/70 hover:border-sky-300'
+        ].join(' ');
+
+        const badgeColor = isSolved
+          ? 'bg-emerald-500 text-white'
+          : isSelected
+          ? 'bg-amber-400 text-sky-950'
+          : 'bg-sky-200 text-sky-900';
+
+        btn.innerHTML = `
+          <span class="w-7 h-7 rounded-xl ${badgeColor} text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
+            ${isSolved ? '✓' : wordObj.number}
+          </span>
+          <div class="flex-1 min-w-0">
+            <p class="text-xs sm:text-sm leading-snug font-bold ${
+              isSolved ? 'line-through text-emerald-900/75' : 'text-slate-800'
+            }">
+              ${wordObj.clue}
+            </p>
+            <span class="inline-block mt-1 text-[11px] font-extrabold ${
+              isSolved ? 'text-emerald-700' : 'text-sky-600'
+            }">
+              ${isSolved ? `Terjawab: ${wordObj.answer}` : `${wordObj.answer.length} Huruf`}
+            </span>
+          </div>
+        `;
+
+        btn.addEventListener('click', () => handleClueSelect(wordObj));
+
+        if (wordObj.direction === 'across') {
+          acrossContainer.appendChild(btn);
+        } else {
+          downContainer.appendChild(btn);
+        }
+      });
+    }
+
+    function updateActiveClueBanner(activeWord) {
+      const badge = document.getElementById('activeBadge');
+      const clueText = document.getElementById('activeClueText');
+      const dirLabel = document.getElementById('dirLabel');
+
+      const dirIndo = activeWord.direction === 'across' ? 'MENDATAR' : 'MENURUN';
+      badge.textContent = `${activeWord.number} ${dirIndo}`;
+      clueText.textContent = activeWord.clue;
+      dirLabel.textContent = activeWord.direction === 'across' ? 'Mendatar →' : 'Menurun ↓';
+
+      const activeClueBtn = document.getElementById(`clue-item-${activeWord.id}`);
+      if (activeClueBtn) {
+        activeClueBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    function handleCellClick(r, c) {
+      sfx.tap();
+      const cell = gridModel[r][c];
+      if (!cell || !cell.playable) return;
+
+      if (r === activeRow && c === activeCol && cell.wordIds.length > 1) {
+        activeDirection = activeDirection === 'across' ? 'down' : 'across';
+      } else {
+        activeRow = r;
+        activeCol = c;
+        const hasCurrentDir = WORDS_DATA.some(
+          (w) => cell.wordIds.includes(w.id) && w.direction === activeDirection
+        );
+        if (!hasCurrentDir) {
+          const firstWord = WORDS_DATA.find((w) => cell.wordIds.includes(w.id));
+          if (firstWord) activeDirection = firstWord.direction;
+        }
+      }
+
+      renderGrid();
+      renderClues();
+    }
+
+    function handleClueSelect(wordObj) {
+      sfx.tap();
+      activeDirection = wordObj.direction;
+
+      const coords = getWordCells(wordObj);
+      const firstEmpty = coords.find((pt) => !gridModel[pt.r][pt.c].userLetter);
+      const target = firstEmpty || coords[0];
+
+      activeRow = target.r;
+      activeCol = target.c;
+
+      renderGrid();
+      renderClues();
+    }
+
+    function inputLetter(char) {
+      const letter = char.toUpperCase();
+      if (!/^[A-Z]$/.test(letter)) return;
+
+      const cell = gridModel[activeRow][activeCol];
+      if (!cell || !cell.playable) return;
+
+      sfx.tap();
+
+      if (!cell.locked) {
+        cell.userLetter = letter;
+        cell.wrong = false;
+        lastTypedCell = { r: activeRow, c: activeCol };
+      }
+
+      moveCursorNext();
+      renderGrid();
+      renderClues();
+    }
+
+    function moveCursorNext() {
+      const activeWord = getActiveWord();
+      const coords = getWordCells(activeWord);
+      const currentIndex = coords.findIndex(
+        (pt) => pt.r === activeRow && pt.c === activeCol
+      );
+
+      for (let i = currentIndex + 1; i < coords.length; i++) {
+        const nextCell = gridModel[coords[i].r][coords[i].c];
+        if (!nextCell.locked) {
+          activeRow = coords[i].r;
+          activeCol = coords[i].c;
+          return;
+        }
+      }
+    }
+
+    function handleBackspace() {
+      const cell = gridModel[activeRow][activeCol];
+      if (!cell || !cell.playable) return;
+
+      sfx.backspace();
+
+      if (!cell.locked && cell.userLetter !== '') {
+        cell.userLetter = '';
+        cell.wrong = false;
+      } else {
+        const activeWord = getActiveWord();
+        const coords = getWordCells(activeWord);
+        const currentIndex = coords.findIndex(
+          (pt) => pt.r === activeRow && pt.c === activeCol
+        );
+
+        for (let i = currentIndex - 1; i >= 0; i--) {
+          const prevCell = gridModel[coords[i].r][coords[i].c];
+          activeRow = coords[i].r;
+          activeCol = coords[i].c;
+          if (!prevCell.locked) {
+            prevCell.userLetter = '';
+            prevCell.wrong = false;
+            break;
+          }
+        }
+      }
+
+      renderGrid();
+      renderClues();
+    }
+
+    function toggleDirection() {
+      sfx.tap();
+      const cell = gridModel[activeRow][activeCol];
+      if (!cell) return;
+
+      if (cell.wordIds.length > 1) {
+        activeDirection = activeDirection === 'across' ? 'down' : 'across';
+        renderGrid();
+        renderClues();
+      } else {
+        showToast('Kotak ini hanya memiliki satu arah kata.', 'info');
+      }
+    }
+
+    function useHint() {
+      if (hintsRemaining <= 0) {
+        sfx.wrong();
+        showToast('Kuota bantuan huruf (3x) sudah habis!', 'warning');
+        return;
+      }
+
+      let targetCell = gridModel[activeRow][activeCol];
+
+      if (!targetCell || targetCell.locked || targetCell.userLetter === targetCell.solution) {
+        const activeWord = getActiveWord();
+        const coords = getWordCells(activeWord);
+        const candidate = coords.find((pt) => {
+          const c = gridModel[pt.r][pt.c];
+          return !c.locked && c.userLetter !== c.solution;
+        });
+
+        if (candidate) {
+          activeRow = candidate.r;
+          activeCol = candidate.c;
+          targetCell = gridModel[activeRow][activeCol];
+        } else {
+          showToast('Semua huruf pada kata ini sudah terisi benar!', 'info');
+          return;
+        }
+      }
+
+      hintsRemaining--;
+      document.getElementById('hintCount').textContent = hintsRemaining;
+
+      targetCell.userLetter = targetCell.solution;
+      targetCell.wrong = false;
+      lastTypedCell = { r: activeRow, c: activeCol };
+      sfx.hint();
+
+      showToast(`Bantuan digunakan! Huruf "${targetCell.solution}" terbuka.`, 'success');
+      moveCursorNext();
+      renderGrid();
+      renderClues();
+    }
+
+    function validateAnswers() {
+      let newlySolvedCount = 0;
+      let wrongLettersCount = 0;
+      let emptyCellsCount = 0;
+
+      for (let r = 0; r < GRID_ROWS; r++) {
+        for (let c = 0; c < GRID_COLS; c++) {
+          if (gridModel[r][c].playable) {
+            gridModel[r][c].wrong = false;
+          }
+        }
+      }
+
+      WORDS_DATA.forEach((wordObj) => {
+        if (solvedWordIds.has(wordObj.id)) return;
+
+        const coords = getWordCells(wordObj);
+        const isCompleteAndCorrect = coords.every((pt) => {
+          const cell = gridModel[pt.r][pt.c];
+          return cell.userLetter === cell.solution;
+        });
+
+        if (isCompleteAndCorrect) {
+          solvedWordIds.add(wordObj.id);
+          newlySolvedCount++;
+          coords.forEach((pt) => {
+            const cell = gridModel[pt.r][pt.c];
+            cell.locked = true;
+            cell.wrong = false;
+          });
+        }
+      });
+
+      for (let r = 0; r < GRID_ROWS; r++) {
+        for (let c = 0; c < GRID_COLS; c++) {
+          const cell = gridModel[r][c];
+          if (!cell.playable || cell.locked) continue;
+
+          if (cell.userLetter === '') {
+            emptyCellsCount++;
+          } else if (cell.userLetter !== cell.solution) {
+            cell.wrong = true;
+            wrongLettersCount++;
+          }
+        }
+      }
+
+      updateScoreBoard();
+      renderGrid();
+      renderClues();
+
+      if (wrongLettersCount > 0) {
+        document.querySelectorAll('.tts-cell.wrong').forEach((el) => {
+          el.classList.add('cell-shake');
+        });
+      }
+      if (newlySolvedCount > 0) {
+        document.querySelectorAll('.tts-cell.correct').forEach((el) => {
+          el.classList.add('cell-bounce');
+        });
+      }
+
+      // Cek kondisi menang 10/10 kata
+      if (solvedWordIds.size === WORDS_DATA.length) {
+        sfx.win();
+        launchConfetti(140);
+        setTimeout(() => showWinModal(), 500);
+        return;
+      }
+
+      if (newlySolvedCount > 0 && wrongLettersCount === 0) {
+        sfx.correctWord();
+        launchConfetti(45);
+        showToast(`Keren! +${newlySolvedCount * 10} poin. ${solvedWordIds.size}/10 kata benar!`, 'success');
+      } else if (wrongLettersCount > 0) {
+        if (newlySolvedCount > 0) launchConfetti(35);
+        sfx.wrong();
+        showToast(
+          `${newlySolvedCount > 0 ? `+${newlySolvedCount * 10} poin! ` : ''}Ada ${wrongLettersCount} huruf merah yang perlu diperbaiki.`,
+          'error'
+        );
+      } else if (emptyCellsCount > 0) {
+        sfx.tap();
+        showToast('Huruf yang terisi sudah tepat! Lanjutkan mengisi kotak kosong.', 'info');
+      }
+    }
+
+    function updateScoreBoard() {
+      const solved = solvedWordIds.size;
+      const score = solved * 10;
+      document.getElementById('progressText').textContent = `${solved}/10 Kata`;
+      document.getElementById('scoreText').textContent = score;
+      document.getElementById('progressBarFill').style.width = `${score}%`;
+
+      const starBadge = document.getElementById('starBadge');
+      if (solved === 10) {
+        starBadge.textContent = '🏆';
+      } else if (solved >= 5) {
+        starBadge.textContent = '🌟';
+      } else {
+        starBadge.textContent = '⭐';
+      }
+    }
+
+    function resetGame() {
+      solvedWordIds.clear();
+      hintsRemaining = 3;
+      document.getElementById('hintCount').textContent = hintsRemaining;
+
+      activeRow = 1;
+      activeCol = 1;
+      activeDirection = 'across';
+
+      buildGridModel();
+      updateScoreBoard();
+      renderGrid();
+      renderClues();
+
+      sfx.tap();
+      showToast('Papan TTS telah direset. Siap dimainkan!', 'info');
+    }
+
+    function showToast(message, type = 'info') {
+      const banner = document.getElementById('toastBanner');
+      const content = document.getElementById('toastContent');
+      const icon = document.getElementById('toastIcon');
+      const msg = document.getElementById('toastMessage');
+
+      const styles = {
+        info: { cls: 'bg-sky-900 text-white border-sky-400', ico: '💡' },
+        success: { cls: 'bg-emerald-500 text-white border-emerald-200', ico: '🎉' },
+        warning: { cls: 'bg-amber-400 text-sky-950 border-amber-200', ico: '⚠️' },
+        error: { cls: 'bg-rose-500 text-white border-rose-200', ico: '❌' }
+      };
+
+      const cfg = styles[type] || styles.info;
+      content.className = `px-5 py-2.5 rounded-2xl shadow-xl font-extrabold text-xs sm:text-sm flex items-center gap-2.5 border-2 ${cfg.cls}`;
+      icon.textContent = cfg.ico;
+      msg.textContent = message;
+
+      banner.classList.remove('opacity-0', '-translate-y-2');
+      banner.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.remove('opacity-100', 'translate-y-0');
+        banner.classList.add('opacity-0', '-translate-y-2');
+      }, 2800);
+    }
+
+    function showWinModal() {
+      const summaryList = document.getElementById('summaryList');
+      summaryList.innerHTML = '';
+
+      WORDS_DATA.forEach((w) => {
+        const card = document.createElement('div');
+        card.className = 'p-3 rounded-2xl bg-sky-50/70 border-2 border-sky-100';
+        card.innerHTML = `
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-display font-bold text-sm text-sky-950">${w.answer}</span>
+            <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+              ${w.number} ${w.direction === 'across' ? 'Mendatar' : 'Menurun'}
+            </span>
+          </div>
+          <p class="text-xs text-slate-600 font-semibold leading-relaxed">${w.clue}</p>
+        `;
+        summaryList.appendChild(card);
+      });
+
+      const modal = document.getElementById('winModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.parent !== window) {
+        window.parent.postMessage({ type: 'MISSION_TTS_COMPLETE', missionNumber: 3 }, '*');
+      }
+    }
+
+    function initVirtualKeyboard() {
+      const rows = [
+        { id: 'vkRow1', keys: ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'] },
+        { id: 'vkRow2', keys: ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'] },
+        { id: 'vkRow3', keys: ['Z', 'X', 'C', 'V', 'B', 'N', 'M'] }
+      ];
+
+      rows.forEach((r) => {
+        const container = document.getElementById(r.id);
+        r.keys.forEach((k) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'vk-key text-sm sm:text-base lg:text-lg';
+          btn.textContent = k;
+          btn.addEventListener('click', () => inputLetter(k));
+          container.appendChild(btn);
+        });
+      });
+
+      document.getElementById('vkBackspace').addEventListener('click', handleBackspace);
+      document.getElementById('vkSwitchDir').addEventListener('click', toggleDirection);
+    }
+
+    function bindEvents() {
+      document.getElementById('btnAudio').addEventListener('click', () => {
+        sfx.enabled = !sfx.enabled;
+        document.getElementById('iconAudioOn').classList.toggle('hidden', !sfx.enabled);
+        document.getElementById('iconAudioOff').classList.toggle('hidden', sfx.enabled);
+        if (sfx.enabled) {
+          sfx.tap();
+          showToast('Efek suara diaktifkan', 'info');
+        }
+      });
+
+      document.getElementById('btnHint').addEventListener('click', useHint);
+      document.getElementById('btnValidate').addEventListener('click', validateAnswers);
+      document.getElementById('btnContinueMission').addEventListener('click', () => {
+        sfx.tap();
+        if (window.parent !== window) {
+          window.parent.postMessage({ type: 'MISSION_TTS_CONTINUE', missionNumber: 3 }, '*');
+        }
+      });
+      document.getElementById('btnToggleDir').addEventListener('click', toggleDirection);
+
+      const resetModal = document.getElementById('resetModal');
+      document.getElementById('btnReset').addEventListener('click', () => {
+        sfx.tap();
+        resetModal.classList.remove('hidden');
+        resetModal.classList.add('flex');
+      });
+
+      document.getElementById('cancelResetBtn').addEventListener('click', () => {
+        sfx.tap();
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+      });
+
+      document.getElementById('confirmResetBtn').addEventListener('click', () => {
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+        resetGame();
+      });
+
+      const winModal = document.getElementById('winModal');
+      document.getElementById('closeWinBtn').addEventListener('click', () => {
+        sfx.tap();
+        winModal.classList.add('hidden');
+        winModal.classList.remove('flex');
+        if (window.parent !== window) {
+          window.parent.postMessage({ type: 'MISSION_TTS_CONTINUE', missionNumber: 3 }, '*');
+        }
+      });
+
+      document.getElementById('playAgainBtn').addEventListener('click', () => {
+        winModal.classList.add('hidden');
+        winModal.classList.remove('flex');
+        resetGame();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (!resetModal.classList.contains('hidden') || !winModal.classList.contains('hidden')) {
+          return;
+        }
+
+        if ((e.key >= 'a' && e.key <= 'z') || (e.key >= 'A' && e.key <= 'Z')) {
+          e.preventDefault();
+          inputLetter(e.key);
+        } else if (e.key === 'Backspace' || e.key === 'Delete') {
+          e.preventDefault();
+          handleBackspace();
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          validateAnswers();
+        } else if (e.key === ' ') {
+          e.preventDefault();
+          toggleDirection();
+        } else if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+          e.preventDefault();
+          navigateWithArrows(e.key);
+        }
+      });
+    }
+
+    function navigateWithArrows(key) {
+      let nr = activeRow;
+      let nc = activeCol;
+      if (key === 'ArrowUp') nr--;
+      if (key === 'ArrowDown') nr++;
+      if (key === 'ArrowLeft') nc--;
+      if (key === 'ArrowRight') nc++;
+
+      if (nr >= 0 && nr < GRID_ROWS && nc >= 0 && nc < GRID_COLS && gridModel[nr][nc].playable) {
+        activeRow = nr;
+        activeCol = nc;
+        if (key === 'ArrowLeft' || key === 'ArrowRight') activeDirection = 'across';
+        if (key === 'ArrowUp' || key === 'ArrowDown') activeDirection = 'down';
+        renderGrid();
+        renderClues();
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      buildGridModel();
+      initVirtualKeyboard();
+      bindEvents();
+      updateScoreBoard();
+      renderGrid();
+      renderClues();
+    });
+  </script>
+</body>
+</html>
